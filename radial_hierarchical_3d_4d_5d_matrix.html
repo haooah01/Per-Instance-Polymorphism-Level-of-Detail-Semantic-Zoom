@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3D/4D/5D Nested Radial Hierarchical Matrix (35 Columns x 10 Disc Layers)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: #070b14; color: #e2e8f0; overflow: hidden; user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  #ui-left, #ui-right {
+    position: fixed;
+    top: 16px;
+    width: 310px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    background: rgba(13, 20, 36, 0.88);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    z-index: 10;
+  }
+  #ui-left { left: 16px; }
+  #ui-right { right: 16px; }
+
+  h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #38bdf8; margin-bottom: 12px; border-bottom: 1px solid rgba(56, 189, 248, 0.2); padding-bottom: 6px; }
+  h3 { font-size: 12px; font-weight: 600; color: #94a3b8; margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .control-group { margin-bottom: 10px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: #cbd5e1; }
+  .val { color: #38bdf8; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 4px;
+    background: #1e293b;
+    border-radius: 4px;
+  }
+  select, button {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:hover, select:hover { border-color: #38bdf8; background: #1e293b; }
+  button.active { background: #0284c7; border-color: #38bdf8; font-weight: 600; }
+
+  .row-btns { display: flex; gap: 6px; margin-top: 6px; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 12px; margin: 6px 0; cursor: pointer; }
+  .checkbox-row input { accent-color: #38bdf8; cursor: pointer; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+  }
+  #hud-bottom {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(13, 20, 36, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: #cbd5e1;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+
+<!-- LEFT PANEL: GLOBAL & 4D/5D CONTROLS -->
+<div id="ui-left">
+  <h2>Hệ Thống Đa Chiều (3D / 4D / 5D)</h2>
+
+  <div class="control-group">
+    <div class="control-header"><span>Cấp độ Semantic Zoom (LOD)</span><span id="lod-label" class="badge">MESO</span></div>
+  </div>
+
+  <h3>Không Gian 3D Vĩ Mô & Cục Bộ</h3>
+  <div class="control-group">
+    <div class="control-header"><span>Số cột ngang (X₁ → Xₙ)</span><span id="val-cols" class="val">35</span></div>
+    <input type="range" id="inp-cols" min="1" max="40" value="35" />
+  </div>
+  <div class="control-group">
+    <div class="control-header"><span>Khoảng cách cột (ΔX)</span><span id="val-col-space" class="val">7.5</span></div>
+    <input type="range" id="inp-col-space" min="4" max="16" step="0.5" value="7.5" />
+  </div>
+  <div class="control-group">
+    <div class="control-header"><span>Khoảng cách tầng đĩa (ΔZ)</span><span id="val-layer-space" class="val">2.4</span></div>
+    <input type="range" id="inp-layer-space" min="1.0" max="5.0" step="0.1" value="2.4" />
+  </div>
+  <div class="control-group">
+    <div class="control-header"><span>Độ mờ mặt đĩa (Opacity)</span><span id="val-opacity" class="val">0.22</span></div>
+    <input type="range" id="inp-opacity" min="0.05" max="0.7" step="0.01" value="0.22" />
+  </div>
+
+  <label class="checkbox-row"><input type="checkbox" id="chk-axes" checked /> Hiển thị hệ trục cục bộ (X', Y', Z')</label>
+  <label class="checkbox-row"><input type="checkbox" id="chk-links" checked /> Hiển thị liên kết ngang giữa các cột</label>
+
+  <h3>Chiều Thứ 4 (4D - Trục Thời Gian W)</h3>
+  <div class="control-group">
+    <div class="control-header"><span>Tọa độ biến thiên W</span><span id="val-4d" class="val">0.00</span></div>
+    <input type="range" id="inp-4d" min="0" max="6.28" step="0.02" value="0" />
+  </div>
+  <div class="row-btns">
+    <button id="btn-play-4d">▶ Chạy Dòng Thời Gian 4D</button>
+  </div>
+  <label class="checkbox-row"><input type="checkbox" id="chk-ghost" checked /> Bóng mờ quỹ đạo 4D (Ghost Echoes)</label>
+
+  <h3>Chiều Thứ 5 (5D - Kịch Bản Song Song V)</h3>
+  <div class="control-group">
+    <select id="sel-5d">
+      <option value="0">V₀: Trạng thái Chuẩn (Ma trận Cân bằng)</option>
+      <option value="1">V₁: Phân cụm Tháp Nón (Conical Hierarchy)</option>
+      <option value="2">V₂: Sóng Cộng hưởng Xoắn (Helix Wave)</option>
+      <option value="3">V₃: Mạng Lõi Siêu Liên Kết (Hyper-Mesh)</option>
+    </select>
+  </div>
+
+  <div class="row-btns" style="margin-top: 12px;">
+    <button id="btn-reset-cam">Đặt lại góc nhìn Toàn cảnh</button>
+  </div>
+</div>
+
+<!-- RIGHT PANEL: PER-COLUMN POLYMORPHIC INSPECTOR -->
+<div id="ui-right">
+  <h2>Tùy Biến Thực Thể Độc Lập</h2>
+  <div class="control-group">
+    <div class="control-header"><span>Cột đang chọn (Click trên 3D)</span><span id="sel-col-badge" class="badge">X₁₈ (Trung tâm)</span></div>
+    <input type="range" id="inp-select-col" min="0" max="34" value="17" />
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span>Số tầng đĩa của cột này</span><span id="val-inst-layers" class="val">10</span></div>
+    <input type="range" id="inp-inst-layers" min="1" max="10" value="10" />
+  </div>
+  <div class="control-group">
+    <div class="control-header"><span>Bán kính đĩa (Master Radius)</span><span id="val-inst-radius" class="val">2.6</span></div>
+    <input type="range" id="inp-inst-radius" min="1.2" max="4.5" step="0.1" value="2.6" />
+  </div>
+  <div class="control-group">
+    <div class="control-header"><span>Mật độ nhánh tỏa tròn (Branches)</span><span id="val-inst-branches" class="val">5</span></div>
+    <input type="range" id="inp-inst-branches" min="2" max="8" value="5" />
+  </div>
+  <div class="control-group">
+    <div class="control-header"><span>Độ nghiêng hệ trục (X',Y',Z')</span><span id="val-inst-tilt" class="val">25°</span></div>
+    <input type="range" id="inp-inst-tilt" min="0" max="75" value="25" />
+  </div>
+  <div class="control-group">
+    <div class="control-header"><span>Chức năng / Màu sắc thực thể</span></div>
+    <select id="sel-inst-role">
+      <option value="#38bdf8">Lõi Dữ Liệu (Cyan - #38bdf8)</option>
+      <option value="#f59e0b">Trạm Xử Lý (Amber - #f59e0b)</option>
+      <option value="#10b981">Nút Đồng Bộ (Emerald - #10b981)</option>
+      <option value="#f43f5e">Cổng Rủi Ro / Cảnh Báo (Rose - #f43f5e)</option>
+      <option value="#a855f7">Không Gian Lượng Tử (Purple - #a855f7)</option>
+    </select>
+  </div>
+
+  <div class="row-btns" style="margin-top: 10px;">
+    <button id="btn-focus-col">Zoom Sát Cột Này (Micro)</button>
+    <button id="btn-apply-all">Áp Dụng Cho Tất Cả</button>
+  </div>
+  <div class="row-btns">
+    <button id="btn-randomize">Tạo Bất Đối Xứng Ngẫu Nhiên</button>
+  </div>
+</div>
+
+<!-- BOTTOM HUD -->
+<div id="hud-bottom">
+  <span><b>Chuột trái + Kéo:</b> Xoay 360°</span>
+  <span><b>Chuột phải + Kéo:</b> Di chuyển ngang</span>
+  <span><b>Cuộn chuột:</b> Semantic Zoom (Macro ↔ Micro)</span>
+  <span><span class="legend-dot" style="background:#ef4444"></span>Trục X'
+        <span class="legend-dot" style="background:#22c55e; margin-left:6px"></span>Trục Y'
+        <span class="legend-dot" style="background:#3b82f6; margin-left:6px"></span>Trục Z'</span>
+</div>
+
+<script>
+/**
+ * STANDALONE OFFLINE 3D/4D/5D SOFTWARE RENDERER ENGINE (ZERO EXTERNAL DEPENDENCIES)
+ * Renders 35 columns x 10 radial disc layers with local (X', Y', Z') axes,
+ * Semantic Zoom (Macro/Meso/Micro), per-column customization, 4D temporal flow, and 5D phase states.
+ */
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+
+let W = window.innerWidth;
+let H = window.innerHeight;
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * window.devicePixelRatio;
+  canvas.height = H * window.devicePixelRatio;
+  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Simulation State
+const state = {
+  colCount: 35,
+  colSpacing: 7.5,
+  layerSpacing: 2.4,
+  discOpacity: 0.22,
+  showAxes: true,
+  showLinks: true,
+  time4D: 0,
+  play4D: false,
+  ghost4D: true,
+  dim5D: 0,
+  selectedCol: 17,
+  columns: []
+};
+
+// Initialize 40 polymorphic column schemas
+function initColumns() {
+  state.columns = [];
+  for (let i = 0; i < 40; i++) {
+    state.columns.push({
+      id: i,
+      layers: 10,
+      radius: 2.6,
+      branches: 5,
+      tiltDeg: 25,
+      color: '#38bdf8'
+    });
+  }
+}
+initColumns();
+
+// Camera Orbit State
+const cam = {
+  yaw: 0.35,
+  pitch: 0.42,
+  distance: 145,
+  targetX: 0,
+  targetY: 0,
+  targetZ: 0,
+  fov: 580
+};
+
+// Mouse Interaction
+let isDragging = false;
+let dragButton = 0;
+let lastMouseX = 0;
+let lastMouseY = 0;
+let downMouseX = 0;
+let downMouseY = 0;
+let projectedColumnCenters = [];
+
+canvas.addEventListener('mousedown', (e) => {
+  isDragging = true;
+  dragButton = e.button;
+  lastMouseX = downMouseX = e.clientX;
+  lastMouseY = downMouseY = e.clientY;
+});
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+window.addEventListener('mouseup', (e) => {
+  isDragging = false;
+  const moveDist = Math.hypot(e.clientX - downMouseX, e.clientY - downMouseY);
+  if (moveDist < 5 && e.button === 0) {
+    // Raycast-free 2D proximity pick on column centers
+    let bestIdx = -1;
+    let bestD = 36;
+    for (const item of projectedColumnCenters) {
+      const d = Math.hypot(e.clientX - item.x, e.clientY - item.y);
+      if (d < bestD) {
+        bestD = d;
+        bestIdx = item.colIdx;
+      }
+    }
+    if (bestIdx !== -1) {
+      selectColumn(bestIdx);
+    }
+  }
+});
+window.addEventListener('mousemove', (e) => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastMouseX;
+  const dy = e.clientY - lastMouseY;
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+
+  if (dragButton === 0) {
+    cam.yaw -= dx * 0.0065;
+    cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + dy * 0.0065));
+  } else {
+    const panScale = cam.distance * 0.0016;
+    cam.targetX -= Math.cos(cam.yaw) * dx * panScale;
+    cam.targetZ += Math.sin(cam.yaw) * dx * panScale;
+    cam.targetY += dy * panScale;
+  }
+});
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const zoomFactor = e.deltaY > 0 ? 1.09 : 0.91;
+  cam.distance = Math.max(12, Math.min(340, cam.distance * zoomFactor));
+}, { passive: false });
+
+// 3D Projection Math
+function project3D(x, y, z) {
+  const rx = x - cam.targetX;
+  const ry = y - cam.targetY;
+  const rz = z - cam.targetZ;
+
+  // Yaw around Y
+  const cosY = Math.cos(cam.yaw), sinY = Math.sin(cam.yaw);
+  const x1 = rx * cosY - rz * sinY;
+  const z1 = rx * sinY + rz * cosY;
+
+  // Pitch around X
+  const cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
+  const y2 = ry * cosP - z1 * sinP;
+  const z2 = ry * sinP + z1 * cosP;
+
+  const depth = z2 + cam.distance;
+  if (depth <= 1.0) return null;
+  const scale = cam.fov / depth;
+  return {
+    x: W * 0.5 + x1 * scale,
+    y: H * 0.5 - y2 * scale,
+    scale,
+    depth
+  };
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// Compute 5D & 4D modified parameters for a column & layer
+function getTransformedMetrics(colCfg, colIdx, layerIdx, totalLayers, t4d) {
+  let radius = colCfg.radius;
+  let yOffset = (layerIdx - (totalLayers - 1) * 0.5) * state.layerSpacing;
+  let xOffset = (colIdx - (state.colCount - 1) * 0.5) * state.colSpacing;
+  let zOffset = 0;
+  let rotAngle = t4d * 0.5 + layerIdx * 0.22;
+
+  const wave = Math.sin(t4d + colIdx * 0.35 + layerIdx * 0.4);
+
+  if (state.dim5D === 0) {
+    // V0: Standard Matrix + gentle 4D breathing
+    radius *= (1 + 0.12 * wave);
+  } else if (state.dim5D === 1) {
+    // V1: Conical Pyramid Hierarchy
+    const ratio = 1 - (layerIdx / Math.max(1, totalLayers)) * 0.65;
+    radius *= ratio * (1 + 0.1 * wave);
+  } else if (state.dim5D === 2) {
+    // V2: Helix Spatial Wave
+    zOffset = Math.sin(colIdx * 0.4 + t4d) * 6.5;
+    yOffset += Math.cos(colIdx * 0.4 + t4d) * 2.2;
+    rotAngle += colIdx * 0.15;
+  } else if (state.dim5D === 3) {
+    // V3: Hyper-Mesh Cluster
+    const group = (colIdx % 3) - 1;
+    zOffset = group * 8.0 * Math.cos(t4d * 0.5);
+    radius *= (layerIdx % 2 === 0 ? 1.15 : 0.78);
+  }
+
+  return { x: xOffset, y: yOffset, z: zOffset, radius, rotAngle };
+}
+
+// Render Loop
+function render() {
+  if (state.play4D) {
+    state.time4D = (state.time4D + 0.025) % 6.283;
+    document.getElementById('inp-4d').value = state.time4D.toFixed(2);
+    document.getElementById('val-4d').textContent = state.time4D.toFixed(2);
+  }
+
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, W, H);
+
+  // Determine Semantic Zoom LOD
+  let lodMode = 'MESO';
+  if (cam.distance > 125) lodMode = 'MACRO';
+  else if (cam.distance < 55) lodMode = 'MICRO';
+
+  const lodBadge = document.getElementById('lod-label');
+  if (lodBadge.textContent !== lodMode) {
+    lodBadge.textContent = lodMode;
+  }
+
+  // Draw Subtle Global Reference Grid
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+  ctx.lineWidth = 1;
+  const gridSpan = Math.max(60, state.colCount * state.colSpacing * 0.58);
+  for (let g = -gridSpan; g <= gridSpan; g += 15) {
+    const p1 = project3D(g, -14, -30);
+    const p2 = project3D(g, -14, 30);
+    if (p1 && p2) { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+  }
+
+  projectedColumnCenters = [];
+  const colMidLayerPoints = [];
+
+  // Sort columns painter-style back-to-front
+  const colOrder = [];
+  for (let i = 0; i < state.colCount; i++) {
+    const m = getTransformedMetrics(state.columns[i], i, 5, 10, state.time4D);
+    const p = project3D(m.x, m.y, m.z);
+    colOrder.push({ idx: i, depth: p ? p.depth : 9999 });
+  }
+  colOrder.sort((a, b) => b.depth - a.depth);
+
+  // Draw Cross-Column Horizontal Bridges first
+  if (state.showLinks && state.colCount > 1) {
+    for (let i = 0; i < state.colCount - 1; i++) {
+      const cA = state.columns[i];
+      const cB = state.columns[i + 1];
+      const sharedLayers = Math.min(cA.layers, cB.layers);
+      const step = lodMode === 'MACRO' ? 3 : (lodMode === 'MESO' ? 2 : 1);
+
+      for (let l = 0; l < sharedLayers; l += step) {
+        const mA = getTransformedMetrics(cA, i, l, cA.layers, state.time4D);
+        const mB = getTransformedMetrics(cB, i + 1, l, cB.layers, state.time4D);
+        const pA = project3D(mA.x, mA.y, mA.z);
+        const pB = project3D(mB.x, mB.y, mB.z);
+        if (pA && pB) {
+          ctx.strokeStyle = hexToRgba(cA.color, lodMode === 'MACRO' ? 0.25 : 0.16);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  // Render Each Column
+  for (const item of colOrder) {
+    const i = item.idx;
+    const cfg = state.columns[i];
+    const isSelected = (i === state.selectedCol);
+
+    // 4D Ghost Echo Pass (Past State)
+    if (state.ghost4D && lodMode !== 'MACRO') {
+      const ghostT = state.time4D - 0.65;
+      for (let l = 0; l < cfg.layers; l += 2) {
+        const gm = getTransformedMetrics(cfg, i, l, cfg.layers, ghostT);
+        drawDiscRing(gm.x, gm.y, gm.z, gm.radius * 0.94, hexToRgba(cfg.color, 0.08), null, 16);
+      }
+    }
+
+    // Central Vertical Spine through all disc layers
+    const mBot = getTransformedMetrics(cfg, i, 0, cfg.layers, state.time4D);
+    const mTop = getTransformedMetrics(cfg, i, cfg.layers - 1, cfg.layers, state.time4D);
+    const pBot = project3D(mBot.x, mBot.y, mBot.z);
+    const pTop = project3D(mTop.x, mTop.y, mTop.z);
+
+    if (pBot && pTop) {
+      ctx.strokeStyle = isSelected ? '#ffffff' : hexToRgba(cfg.color, 0.55);
+      ctx.lineWidth = isSelected ? 2.2 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pBot.x, pBot.y);
+      ctx.lineTo(pTop.x, pTop.y);
+      ctx.stroke();
+
+      const midX = (pBot.x + pTop.x) * 0.5;
+      const midY = (pBot.y + pTop.y) * 0.5;
+      projectedColumnCenters.push({ colIdx: i, x: midX, y: midY });
+
+      // Column Label
+      if (lodMode !== 'MACRO' || isSelected || i % 5 === 0) {
+        ctx.fillStyle = isSelected ? '#ffffff' : '#94a3b8';
+        ctx.font = isSelected ? 'bold 11px sans-serif' : '10px sans-serif';
+        ctx.fillText(`X${i + 1}`, pTop.x - 9, pTop.y - 8);
+      }
+    }
+
+    // Draw Disc Layers
+    for (let l = 0; l < cfg.layers; l++) {
+      const m = getTransformedMetrics(cfg, i, l, cfg.layers, state.time4D);
+      const centerP = project3D(m.x, m.y, m.z);
+      if (!centerP) continue;
+
+      if (lodMode === 'MACRO') {
+        // Macro LOD: Aggregated energy rings only
+        if (l % 2 === 0 || isSelected) {
+          drawDiscRing(
+            m.x, m.y, m.z, m.radius,
+            hexToRgba(cfg.color, isSelected ? 0.75 : 0.35),
+            hexToRgba(cfg.color, state.discOpacity * 0.6),
+            18
+          );
+        }
+        continue;
+      }
+
+      // Meso & Micro LOD: Full Flat Disc + Nested Radial-in-Radial + Local (X', Y', Z')
+      const segments = lodMode === 'MICRO' ? 36 : 24;
+      drawDiscRing(
+        m.x, m.y, m.z, m.radius,
+        isSelected ? '#ffffff' : hexToRgba(cfg.color, 0.55),
+        hexToRgba(cfg.color, isSelected ? state.discOpacity + 0.12 : state.discOpacity),
+        segments
+      );
+
+      // Primary Radial Branches on the Disc
+      const branchR = m.radius * 0.62;
+      const tiltRad = (cfg.tiltDeg * Math.PI) / 180;
+
+      for (let b = 0; b < cfg.branches; b++) {
+        const theta = m.rotAngle + (b * Math.PI * 2) / cfg.branches;
+        const dirX = Math.cos(theta);
+        const dirZ = Math.sin(theta);
+
+        const bx = m.x + dirX * branchR;
+        const by = m.y;
+        const bz = m.z + dirZ * branchR;
+        const bp = project3D(bx, by, bz);
+        if (!bp) continue;
+
+        // Primary Radial Edge
+        ctx.strokeStyle = hexToRgba(cfg.color, 0.75);
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(centerP.x, centerP.y);
+        ctx.lineTo(bp.x, bp.y);
+        ctx.stroke();
+
+        // Primary Satellite Node
+        ctx.fillStyle = cfg.color;
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, lodMode === 'MICRO' ? 3.2 : 2.0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Local Coordinate System (X', Y', Z') along radial vector
+        if (state.showAxes && (lodMode === 'MICRO' || (isSelected && l % 3 === 0))) {
+          const axLen = m.radius * 0.36;
+          // X' collinear with radial direction
+          const xPrimeEnd = project3D(bx + dirX * axLen, by, bz + dirZ * axLen);
+          // Tangent vector
+          const tanX = -dirZ, tanZ = dirX;
+          // Y' & Z' tilted perpendicular plane
+          const yPrimeEnd = project3D(
+            bx - dirX * Math.sin(tiltRad) * axLen,
+            by + Math.cos(tiltRad) * axLen,
+            bz - dirZ * Math.sin(tiltRad) * axLen
+          );
+          const zPrimeEnd = project3D(bx + tanX * axLen, by, bz + tanZ * axLen);
+
+          if (xPrimeEnd) {
+            ctx.strokeStyle = '#ef4444'; // X' Red
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(bp.x, bp.y); ctx.lineTo(xPrimeEnd.x, xPrimeEnd.y); ctx.stroke();
+          }
+          if (yPrimeEnd) {
+            ctx.strokeStyle = '#22c55e'; // Y' Green
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(bp.x, bp.y); ctx.lineTo(yPrimeEnd.x, yPrimeEnd.y); ctx.stroke();
+          }
+          if (zPrimeEnd) {
+            ctx.strokeStyle = '#3b82f6'; // Z' Blue
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(bp.x, bp.y); ctx.lineTo(zPrimeEnd.x, zPrimeEnd.y); ctx.stroke();
+          }
+        }
+
+        // Micro Sub-Radial Cluster (Nested Fractal Level 2 on tilted Y'Z' plane)
+        if (lodMode === 'MICRO') {
+          const subCount = 4;
+          const subR = m.radius * 0.24;
+          const tanX = -dirZ, tanZ = dirX;
+
+          for (let s = 0; s < subCount; s++) {
+            const phi = state.time4D + (s * Math.PI * 2) / subCount;
+            const u = Math.cos(phi) * subR;
+            const v = Math.sin(phi) * subR;
+
+            const sx = bx + tanX * u - dirX * Math.sin(tiltRad) * v;
+            const sy = by + Math.cos(tiltRad) * v;
+            const sz = bz + tanZ * u - dirZ * Math.sin(tiltRad) * v;
+
+            const sp = project3D(sx, sy, sz);
+            if (sp) {
+              ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+              ctx.lineWidth = 0.8;
+              ctx.beginPath(); ctx.moveTo(bp.x, bp.y); ctx.lineTo(sp.x, sp.y); ctx.stroke();
+
+              ctx.fillStyle = '#f8fafc';
+              ctx.beginPath(); ctx.arc(sp.x, sp.y, 1.8, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        }
+      }
+    }
+  }
+
+  requestAnimationFrame(render);
+}
+
+function drawDiscRing(cx, cy, cz, radius, strokeColor, fillColor, segments) {
+  ctx.beginPath();
+  let started = false;
+  for (let s = 0; s <= segments; s++) {
+    const a = (s / segments) * Math.PI * 2;
+    const px = cx + Math.cos(a) * radius;
+    const pz = cz + Math.sin(a) * radius;
+    const p = project3D(px, cy, pz);
+    if (!p) continue;
+    if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+    else { ctx.lineTo(p.x, p.y); }
+  }
+  if (fillColor) {
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+  }
+  if (strokeColor) {
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+}
+
+// UI Binding Helpers
+function selectColumn(idx) {
+  state.selectedCol = Math.max(0, Math.min(state.colCount - 1, idx));
+  const cfg = state.columns[state.selectedCol];
+  document.getElementById('sel-col-badge').textContent = `X${state.selectedCol + 1}`;
+  document.getElementById('inp-select-col').value = state.selectedCol;
+
+  document.getElementById('inp-inst-layers').value = cfg.layers;
+  document.getElementById('val-inst-layers').textContent = cfg.layers;
+
+  document.getElementById('inp-inst-radius').value = cfg.radius;
+  document.getElementById('val-inst-radius').textContent = cfg.radius.toFixed(1);
+
+  document.getElementById('inp-inst-branches').value = cfg.branches;
+  document.getElementById('val-inst-branches').textContent = cfg.branches;
+
+  document.getElementById('inp-inst-tilt').value = cfg.tiltDeg;
+  document.getElementById('val-inst-tilt').textContent = `${cfg.tiltDeg}°`;
+
+  document.getElementById('sel-inst-role').value = cfg.color;
+}
+
+document.getElementById('inp-cols').addEventListener('input', (e) => {
+  state.colCount = parseInt(e.target.value, 10);
+  document.getElementById('val-cols').textContent = state.colCount;
+  const selSlider = document.getElementById('inp-select-col');
+  selSlider.max = state.colCount - 1;
+  if (state.selectedCol >= state.colCount) selectColumn(state.colCount - 1);
+});
+
+document.getElementById('inp-col-space').addEventListener('input', (e) => {
+  state.colSpacing = parseFloat(e.target.value);
+  document.getElementById('val-col-space').textContent = state.colSpacing.toFixed(1);
+});
+
+document.getElementById('inp-layer-space').addEventListener('input', (e) => {
+  state.layerSpacing = parseFloat(e.target.value);
+  document.getElementById('val-layer-space').textContent = state.layerSpacing.toFixed(1);
+});
+
+document.getElementById('inp-opacity').addEventListener('input', (e) => {
+  state.discOpacity = parseFloat(e.target.value);
+  document.getElementById('val-opacity').textContent = state.discOpacity.toFixed(2);
+});
+
+document.getElementById('chk-axes').addEventListener('change', (e) => state.showAxes = e.target.checked);
+document.getElementById('chk-links').addEventListener('change', (e) => state.showLinks = e.target.checked);
+document.getElementById('chk-ghost').addEventListener('change', (e) => state.ghost4D = e.target.checked);
+
+document.getElementById('inp-4d').addEventListener('input', (e) => {
+  state.time4D = parseFloat(e.target.value);
+  document.getElementById('val-4d').textContent = state.time4D.toFixed(2);
+});
+
+document.getElementById('btn-play-4d').addEventListener('click', (e) => {
+  state.play4D = !state.play4D;
+  e.target.classList.toggle('active', state.play4D);
+  e.target.textContent = state.play4D ? '⏸ Tạm Dừng Dòng 4D' : '▶ Chạy Dòng Thời Gian 4D';
+});
+
+document.getElementById('sel-5d').addEventListener('change', (e) => {
+  state.dim5D = parseInt(e.target.value, 10);
+});
+
+document.getElementById('btn-reset-cam').addEventListener('click', () => {
+  cam.yaw = 0.35;
+  cam.pitch = 0.42;
+  cam.distance = 145;
+  cam.targetX = cam.targetY = cam.targetZ = 0;
+});
+
+// Right Panel Per-Column Events
+document.getElementById('inp-select-col').addEventListener('input', (e) => {
+  selectColumn(parseInt(e.target.value, 10));
+});
+
+document.getElementById('inp-inst-layers').addEventListener('input', (e) => {
+  const val = parseInt(e.target.value, 10);
+  state.columns[state.selectedCol].layers = val;
+  document.getElementById('val-inst-layers').textContent = val;
+});
+
+document.getElementById('inp-inst-radius').addEventListener('input', (e) => {
+  const val = parseFloat(e.target.value);
+  state.columns[state.selectedCol].radius = val;
+  document.getElementById('val-inst-radius').textContent = val.toFixed(1);
+});
+
+document.getElementById('inp-inst-branches').addEventListener('input', (e) => {
+  const val = parseInt(e.target.value, 10);
+  state.columns[state.selectedCol].branches = val;
+  document.getElementById('val-inst-branches').textContent = val;
+});
+
+document.getElementById('inp-inst-tilt').addEventListener('input', (e) => {
+  const val = parseInt(e.target.value, 10);
+  state.columns[state.selectedCol].tiltDeg = val;
+  document.getElementById('val-inst-tilt').textContent = `${val}°`;
+});
+
+document.getElementById('sel-inst-role').addEventListener('change', (e) => {
+  state.columns[state.selectedCol].color = e.target.value;
+});
+
+document.getElementById('btn-focus-col').addEventListener('click', () => {
+  const cfg = state.columns[state.selectedCol];
+  const m = getTransformedMetrics(cfg, state.selectedCol, Math.floor(cfg.layers / 2), cfg.layers, state.time4D);
+  cam.targetX = m.x;
+  cam.targetY = m.y;
+  cam.targetZ = m.z;
+  cam.distance = 24;
+});
+
+document.getElementById('btn-apply-all').addEventListener('click', () => {
+  const src = state.columns[state.selectedCol];
+  for (let i = 0; i < state.columns.length; i++) {
+    state.columns[i] = { ...src, id: i };
+  }
+});
+
+document.getElementById('btn-randomize').addEventListener('click', () => {
+  const palette = ['#38bdf8', '#f59e0b', '#10b981', '#f43f5e', '#a855f7'];
+  for (let i = 0; i < state.columns.length; i++) {
+    state.columns[i] = {
+      id: i,
+      layers: 3 + Math.floor(Math.random() * 8),
+      radius: 1.5 + Math.round(Math.random() * 24) * 0.1,
+      branches: 3 + Math.floor(Math.random() * 5),
+      tiltDeg: Math.floor(Math.random() * 65),
+      color: palette[Math.floor(Math.random() * palette.length)]
+    };
+  }
+  selectColumn(state.selectedCol);
+});
+
+selectColumn(17);
+render();
+</script>
+</body>
+</html>
